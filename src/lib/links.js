@@ -54,4 +54,4 @@ async function checkLink(url, { fetch = globalThis.fetch, userAgent } = {}) {
   return { reachable: true, detail: `answered ${res.status}` };
 }
 
-module.exports = { checkLink };
+module.exports = { checkLink, TIMEOUT_MS };

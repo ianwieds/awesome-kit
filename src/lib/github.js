@@ -4,6 +4,7 @@
  */
 const { setTimeout: delay } = require('node:timers/promises');
 const { normalizeUrl } = require('./readme');
+const { TIMEOUT_MS } = require('./links');
 
 const API = 'https://api.github.com';
 const TRIES = 3;
@@ -27,8 +28,9 @@ function parseRepo(url) {
 }
 
 /**
- * GET a URL, asking again after a server error or no answer, a longer wait each
- * time, up to TRIES in all. The last answer, or the last error, is the caller's.
+ * GET a URL, asking again after a server error or no answer (none within the
+ * links timeout), a longer wait each time, up to TRIES in all. The last
+ * answer, or the last error, is the caller's.
  * @param {string} url
  * @param {object} headers
  * @param {{ fetch: Function, wait: Function }} options
@@ -37,7 +39,7 @@ function parseRepo(url) {
 async function getWithRetry(url, headers, { fetch, wait }) {
   for (let attempt = 1; ; attempt++) {
     try {
-      const res = await fetch(url, { headers });
+      const res = await fetch(url, { headers, signal: AbortSignal.timeout(TIMEOUT_MS) });
       if (res.status < 500 || attempt === TRIES) return res;
       await res.body?.cancel();
     } catch (error) {

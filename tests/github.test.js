@@ -70,6 +70,7 @@ test('lookupRepo asks again after a GitHub server error and reads the answer tha
   const repo = await lookupRepo({ owner: 'koajs', name: 'koa' }, { fetch, wait: async (ms) => waits.push(ms) });
   assert.equal(repo.stars, 42);
   assert.equal(calls.length, 3);
+  assert.ok(calls[0].init.signal instanceof AbortSignal, 'each try has a timeout');
   assert.deepEqual(waits, [2000, 4000]);
 });
 
