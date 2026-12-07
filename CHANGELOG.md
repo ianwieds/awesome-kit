@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+- [#8](../../issues/8) Thanks [@ianwieds]! - A GitHub server error or no answer on a repository lookup is asked again, up to three tries, instead of ending the whole sweep or pull request check at once.
+- [#9](../../issues/9) Thanks [@ianwieds]! - The action runs `actions/checkout@v7` and `actions/setup-node@v7`, which run on Node 24, so list runs no longer warn about deprecated Node 20 actions.
+
 ## [2.0.1] - 2026-11-15
 
 ### Fixed

@@ -15,7 +15,8 @@ const FAKE_GH = path.join(__dirname, 'fixtures', 'gh.js');
 
 /**
  * Build a fetch that answers each URL from its route and records every call.
- * A route is `{ status, json }` or an Error to throw; an unknown URL throws.
+ * A route is `{ status, json }`, an Error to throw, or an array of those
+ * answered in turn, its last one repeating; an unknown URL throws.
  * @param {Record<string, object>} routes
  * @returns {{ fetch: Function, calls: Array<{ url: string, init: object }> }}
  */
@@ -24,7 +25,8 @@ function routeFetch(routes) {
   const fetch = async (url, init = {}) => {
     calls.push({ url, init });
     if (!(url in routes)) throw new Error(`unexpected fetch: ${url}`);
-    const route = routes[url];
+    const answers = [routes[url]].flat();
+    const route = answers[Math.min(calls.filter((call) => call.url === url).length, answers.length) - 1];
     if (route instanceof Error) throw route;
     const body = route.json ? JSON.stringify(route.json) : null;
     return new Response(body, { status: route.status || 200 });

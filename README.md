@@ -80,7 +80,7 @@ npx github:ianwieds/awesome-kit sweep                # re-check every entry and 
 npx github:ianwieds/awesome-kit check base.md head.md   # judge a README change, exit 0 on pass, 1 on fail
 ```
 
-`setup`, `sync` and `sweep` take an optional folder (the current one by default); `check` takes an optional config path (`.github/awesome.json` by default). Add `#v2` after the repository name to run the version the workflows use. The sweep makes one GitHub API request per repository entry; set `GITHUB_TOKEN` (for example `GITHUB_TOKEN=$(gh auth token)`) to get past the anonymous rate limit.
+`setup`, `sync` and `sweep` take an optional folder (the current one by default); `check` takes an optional config path (`.github/awesome.json` by default). Add `#v2` after the repository name to run the version the workflows use. The sweep makes one GitHub API request per repository entry; set `GITHUB_TOKEN` (for example `GITHUB_TOKEN=$(gh auth token)`) to get past the anonymous rate limit. A server error or no answer from the API is asked again, up to three tries, before the run fails.
 
 ## Developing the kit
 

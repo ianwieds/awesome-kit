@@ -13,7 +13,7 @@ src/setup.js        a list's first and repeat setup: scaffold, workflows, sync, 
 src/sync.js         marker fragments and blocks from the config, plus the kit-owned files
 src/check-pr.js     the pull request verdict and report
 src/sweep.js        the whole-list re-check and report
-src/lib/            config (load + validate, CONFIG_PATH), copy (kit folder into a list, never a `.DS_Store`), gh (setup's GitHub API calls), github (repo lookup), links (reachability), node-version (the CLI's floor, from engines), readme (parse + diff), rules (entry format)
+src/lib/            config (load + validate, CONFIG_PATH), copy (kit folder into a list, never a `.DS_Store`), gh (setup's GitHub API calls), github (repo lookup, asked again up to three tries after a server error), links (reachability), node-version (the CLI's floor, from engines), readme (parse + diff), rules (entry format)
 files/              kit-owned whole files sync writes into a list
 scaffold/           list-owned boilerplate setup writes once when missing (README, contributing, PR template, hero.gif)
 workflows/          the three caller workflows setup writes into a list's .github/workflows/

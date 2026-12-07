@@ -63,3 +63,26 @@ test('lookupRepo throws on any other API failure instead of guessing', async () 
   const { fetch } = routeFetch({ [api('koajs/koa')]: { status: 403 } });
   await assert.rejects(lookupRepo({ owner: 'koajs', name: 'koa' }, { fetch }), /GitHub API answered 403 for koajs\/koa/);
 });
+
+test('lookupRepo asks again after a GitHub server error and reads the answer that follows', async () => {
+  const waits = [];
+  const { fetch, calls } = routeFetch({ [api('koajs/koa')]: [{ status: 502 }, new TypeError('fetch failed'), repoAnswer({ stars: 42 })] });
+  const repo = await lookupRepo({ owner: 'koajs', name: 'koa' }, { fetch, wait: async (ms) => waits.push(ms) });
+  assert.equal(repo.stars, 42);
+  assert.equal(calls.length, 3);
+  assert.deepEqual(waits, [2000, 4000]);
+});
+
+test('lookupRepo throws naming the status once three tries all get a server error', async () => {
+  const { fetch, calls } = routeFetch({ [api('koajs/koa')]: { status: 502 } });
+  await assert.rejects(lookupRepo({ owner: 'koajs', name: 'koa' }, { fetch, wait: async () => {} }), /GitHub API answered 502 for koajs\/koa/);
+  assert.equal(calls.length, 3);
+});
+
+test('lookupRepo asks once for a missing repository or a refusal', async () => {
+  const { fetch, calls } = routeFetch({ [api('nobody/nothing')]: { status: 404 }, [api('koajs/koa')]: { status: 403 } });
+  const wait = async () => assert.fail('no wait expected');
+  assert.equal(await lookupRepo({ owner: 'nobody', name: 'nothing' }, { fetch, wait }), null);
+  await assert.rejects(lookupRepo({ owner: 'koajs', name: 'koa' }, { fetch, wait }), /answered 403/);
+  assert.equal(calls.length, 2);
+});
