@@ -6,11 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [2.0.3] - 2026-12-07
+
 ### Added
-- [#11](../../issues/11) - The kit ships through workkit, and each release moves the `v2` tag every list follows onto it, on GitHub, so a release reaches every list with no hand step.
+- [#11](../../issues/11) [`59843a3`](../../commit/59843a3) Thanks [@ianwieds]! - The kit ships through workkit, and each release moves the `v2` tag every list follows onto it, on GitHub, so a release reaches every list with no hand step.
 
 ### Fixed
-- [#10](../../issues/10) - A plain link that meets a server error or no answer is asked again, up to three tries, before the pull request check or the sweep calls it dead. The repository lookup and the link check share one retry.
+- [#10](../../issues/10) [`59843a3`](../../commit/59843a3) Thanks [@ianwieds]! - A plain link that meets a server error or no answer is asked again, up to three tries, before the pull request check or the sweep calls it dead. The repository lookup and the link check share one retry.
 
 ## [2.0.2] - 2026-12-07
 
