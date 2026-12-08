@@ -1,0 +1,36 @@
+name: Major tag
+
+# Every list runs the kit at its major tag (`v2`). Once workkit's release job
+# makes a release (`v2.0.3`), it starts this workflow with that tag, and the
+# major tag moves onto the same commit, so every list runs the release next.
+# The `release` trigger is how workkit's job finds this workflow; it also fires
+# for a release a person makes by hand.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "The release tag to point the major tag at, such as v2.0.3."
+        required: true
+
+permissions:
+  contents: write
+
+# One move at a time, so the major tag never lands on an older release.
+concurrency:
+  group: major-tag
+  cancel-in-progress: false
+
+jobs:
+  move:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Point the major tag at the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.event.release.tag_name }}
+        run: bash scripts/major-tag.sh

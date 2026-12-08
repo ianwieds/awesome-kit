@@ -27,7 +27,7 @@ const lastLine = (report) => report.trimEnd().split('\n').pop();
 /** Check a head (a fixture name or README text) against base.md, answering fetches from routes. */
 function run(head, routes = {}, config = CONFIG) {
   const text = head.endsWith('.md') ? read(head) : head;
-  return checkPr({ base: read('base.md'), head: text, config, fetch: routeFetch(routes).fetch });
+  return checkPr({ base: read('base.md'), head: text, config, fetch: routeFetch(routes).fetch, wait: async () => {} });
 }
 
 /** Assert a fail verdict whose report holds a failing check matching pattern. */

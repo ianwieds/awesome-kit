@@ -5,8 +5,9 @@
  *   a contents read of README.md prints the file FAKE_GH_HEAD names;
  *   a marker search (comments list, issue list) prints FAKE_GH_FOUND when set,
  *   standing in for gh's output after its --jq filter;
- *   `api user`, `api repos/<repo>` and `api repos/<repo>/topics` print
- *   FAKE_GH_USER, FAKE_GH_REPO and FAKE_GH_TOPICS; `api user` without one fails.
+ *   `api user`, `api repos/<repo>`, its `/topics` and `/commits/<ref>` print
+ *   FAKE_GH_USER, FAKE_GH_REPO, FAKE_GH_TOPICS and FAKE_GH_SHA (no user fails);
+ *   `api repos/<repo>/git/ref/tags/<tag>` 404s unless FAKE_GH_TAGS names it.
  */
 const fs = require('node:fs');
 
@@ -43,3 +44,9 @@ if (api === 'user') {
 }
 if (read && /^repos\/[^/]+\/[^/]+$/.test(api) && process.env.FAKE_GH_REPO) process.stdout.write(process.env.FAKE_GH_REPO);
 if (read && /^repos\/[^/]+\/[^/]+\/topics$/.test(api) && process.env.FAKE_GH_TOPICS) process.stdout.write(process.env.FAKE_GH_TOPICS);
+if (read && /^repos\/[^/]+\/[^/]+\/commits\/[^/]+$/.test(api)) process.stdout.write(process.env.FAKE_GH_SHA);
+const tagRef = read && api.match(/^repos\/[^/]+\/[^/]+\/git\/ref\/tags\/([^/]+)$/);
+if (tagRef && !(process.env.FAKE_GH_TAGS || '').split(' ').includes(tagRef[1])) {
+  process.stderr.write('gh: Not Found (HTTP 404)\n');
+  process.exit(1);
+}

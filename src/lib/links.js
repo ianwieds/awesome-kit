@@ -4,7 +4,8 @@
  * A certificate or headers-overflow error is reachable too: the server answered.
  */
 
-const TIMEOUT_MS = 10000;
+const { fetchWithRetry, TIMEOUT_MS } = require('./fetch-retry');
+
 const BOT_BLOCKS = new Set([403, 429]);
 const CERT_NOTE = 'the certificate did not verify, check it by hand';
 const ANSWER_ERRORS = new Map([
@@ -15,6 +16,15 @@ const ANSWER_ERRORS = new Map([
   ['ERR_TLS_CERT_ALTNAME_INVALID', CERT_NOTE],
   ['UND_ERR_HEADERS_OVERFLOW', 'the headers ran past the size limit, check it by hand'],
 ]);
+
+/**
+ * The code a fetch error carries, on the error or on its cause.
+ * @param {Error} error
+ * @returns {string | undefined}
+ */
+function errorCode(error) {
+  return error.code || error.cause?.code;
+}
 
 /**
  * Whether a status means the link is dead.
@@ -28,20 +38,19 @@ function isDead(status) {
 /**
  * Request a link and judge whether it answers.
  * @param {string} url
- * @param {{ fetch?: Function, userAgent: string }} options - userAgent is the list's `owner/name`, sent in the browser-shaped form sites bot-block least
+ * @param {{ fetch?: Function, userAgent: string, wait?: Function }} options - userAgent is the list's `owner/name`, sent in the browser-shaped form sites bot-block least; wait(ms) pauses between tries
  * @returns {Promise<{ reachable: boolean, detail: string, note?: string }>}
  */
-async function checkLink(url, { fetch = globalThis.fetch, userAgent } = {}) {
+async function checkLink(url, { fetch, userAgent, wait } = {}) {
   let res;
   try {
-    res = await fetch(url, {
+    res = await fetchWithRetry(url, {
       redirect: 'follow',
       headers: { 'User-Agent': `Mozilla/5.0 (compatible; ${userAgent})` },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
+    }, { fetch, wait, isAnswer: (error) => ANSWER_ERRORS.has(errorCode(error)) });
   } catch (error) {
-    if (error.name === 'TimeoutError') return { reachable: false, detail: 'no answer within 10 seconds' };
-    const code = error.code || error.cause?.code;
+    if (error.name === 'TimeoutError') return { reachable: false, detail: `no answer within ${TIMEOUT_MS / 1000} seconds` };
+    const code = errorCode(error);
     if (ANSWER_ERRORS.has(code)) return { reachable: true, detail: `answered with ${code}`, note: ANSWER_ERRORS.get(code) };
     return { reachable: false, detail: `no answer (${error.cause?.code || error.message})` };
   }
@@ -54,4 +63,4 @@ async function checkLink(url, { fetch = globalThis.fetch, userAgent } = {}) {
   return { reachable: true, detail: `answered ${res.status}` };
 }
 
-module.exports = { checkLink, TIMEOUT_MS };
+module.exports = { checkLink };

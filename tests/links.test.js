@@ -4,7 +4,8 @@ const { checkLink } = require('../src/lib/links');
 const { routeFetch } = require('./helpers');
 
 const LINK = 'https://nodejs.org/en/learn';
-const check = (route) => checkLink(LINK, { fetch: routeFetch({ [LINK]: route }).fetch });
+const noWait = async () => {};
+const check = (route) => checkLink(LINK, { fetch: routeFetch({ [LINK]: route }).fetch, wait: noWait });
 
 test('a link that answers 200 is reachable', async () => {
   assert.deepEqual(await check({ status: 200 }), { reachable: true, detail: 'answered 200' });
@@ -60,4 +61,37 @@ test('every request carries a timeout signal and follows redirects', async () =>
   await checkLink(LINK, { fetch });
   assert.ok(calls[0].init.signal instanceof AbortSignal);
   assert.equal(calls[0].init.redirect, 'follow');
+});
+
+test('a server error or no answer is asked again, and a later answer counts', async () => {
+  const timeout = new DOMException('The operation was aborted due to timeout', 'TimeoutError');
+  for (const first of [{ status: 503 }, timeout]) {
+    const { fetch, calls } = routeFetch({ [LINK]: [first, { status: 200 }] });
+    assert.deepEqual(await checkLink(LINK, { fetch, wait: noWait }), { reachable: true, detail: 'answered 200' });
+    assert.equal(calls.length, 2);
+  }
+});
+
+test('three server errors in a row are dead, naming the last answer', async () => {
+  const { fetch, calls } = routeFetch({ [LINK]: { status: 503 } });
+  assert.deepEqual(await checkLink(LINK, { fetch, wait: noWait }), { reachable: false, detail: 'answered 503' });
+  assert.equal(calls.length, 3);
+});
+
+test('an answer under 500 is judged on the first try', async () => {
+  const wait = async () => assert.fail('no wait expected');
+  for (const status of [404, 410, 403, 429, 200]) {
+    const { fetch, calls } = routeFetch({ [LINK]: { status } });
+    await checkLink(LINK, { fetch, wait });
+    assert.equal(calls.length, 1, String(status));
+  }
+});
+
+test('a certificate or headers-overflow error is an answer, judged on the first try', async () => {
+  const wait = async () => assert.fail('no wait expected');
+  for (const code of ['CERT_HAS_EXPIRED', 'UND_ERR_HEADERS_OVERFLOW']) {
+    const { fetch, calls } = routeFetch({ [LINK]: new TypeError('fetch failed', { cause: { code } }) });
+    assert.equal((await checkLink(LINK, { fetch, wait })).reachable, true, code);
+    assert.equal(calls.length, 1, code);
+  }
 });

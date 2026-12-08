@@ -80,20 +80,28 @@ npx github:ianwieds/awesome-kit sweep                # re-check every entry and 
 npx github:ianwieds/awesome-kit check base.md head.md   # judge a README change, exit 0 on pass, 1 on fail
 ```
 
-`setup`, `sync` and `sweep` take an optional folder (the current one by default); `check` takes an optional config path (`.github/awesome.json` by default). Add `#v2` after the repository name to run the version the workflows use. The sweep makes one GitHub API request per repository entry; set `GITHUB_TOKEN` (for example `GITHUB_TOKEN=$(gh auth token)`) to get past the anonymous rate limit. A server error or no answer from the API is asked again, up to three tries, before the run fails.
+- `setup`, `sync` and `sweep` take an optional folder (the current one by default); `check` takes an optional config path (`.github/awesome.json` by default).
+- Add `#v2` after the repository name to run the version the workflows use.
+- The sweep makes one GitHub API request per repository entry; set `GITHUB_TOKEN` (for example `GITHUB_TOKEN=$(gh auth token)`) to get past the anonymous rate limit.
+- Every request, to the API or to a plain link, gets up to three tries when it meets a server error or no answer within 10 seconds. A lookup still failing after that fails the run; a link still failing counts as dead.
 
 ## Developing the kit
 
-`npm test` runs every test with Node's own runner; there is nothing to install. The kit's CI runs the same on every push to `main` and every pull request.
+- Run `npm install` once, then `npm test` runs every test through workkit's runner.
+- The kit's CI, workkit's checks, runs the same on every push to `main` and every pull request.
 
 ## Releasing
 
-1. Make sure `npm test` passes, on `main` and in CI.
-2. Move the `[Unreleased]` notes in `CHANGELOG.md` under the new version and set `version` in `package.json`.
-3. Tag the release and push the tag: `git tag v2.x.y && git push origin v2.x.y`.
-4. Move `v2` to it, which is what every list follows: `git tag -f v2 v2.x.y && git push -f origin v2`.
+- The kit ships through [workkit](https://github.com/itw-creative-works/workkit), like every repo in the system:
 
-Every list picks up the release at its next run. `v1` is frozen at 1.0.0 and gets no more releases. A breaking change gets the next major tag (`v3`), which a list opts into by running that version's `setup`, which rewrites its three workflow files. A `v1` list moves to `v2` this way, after replacing each retired marker sync names, and its text, with the block that now carries it.
+1. The ship commits the work and a `chore(release): 2.x.y` commit, and pushes both to `main`.
+2. Workkit's CI ([`workkit-checks.yml`](.github/workflows/workkit-checks.yml)) runs the tests and makes the GitHub release `v2.x.y`.
+3. The release starts [`major-tag.yml`](.github/workflows/major-tag.yml), which moves `v2`, the tag every list follows, onto it.
+
+- Every list picks up the release at its next run, with no edit to any list.
+- `v1` is frozen at 1.0.0 and gets no more releases.
+- A breaking change gets the next major tag (`v3`), which a list opts into by running that version's `setup`, which rewrites its three workflow files.
+- A `v1` list moves to `v2` this way, after replacing each retired marker sync names, and its text, with the block that now carries it.
 
 ## License
 

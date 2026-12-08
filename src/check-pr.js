@@ -7,6 +7,7 @@ const { parseReadme, diffReadmes } = require('./lib/readme');
 const { checkEntryLine } = require('./lib/rules');
 const { parseRepo, lookupRepo } = require('./lib/github');
 const { checkLink } = require('./lib/links');
+const { TIMEOUT_MS, TRIES } = require('./lib/fetch-retry');
 
 /**
  * The date a number of months before now.
@@ -24,18 +25,18 @@ function monthsAgo(months) {
  * repository, reachability for any other link.
  * @param {string} url
  * @param {object} config - awesome.json
- * @param {{ fetch?: Function, stars: boolean }} options - stars applies the star bar
+ * @param {{ fetch?: Function, wait?: Function, stars: boolean }} options - stars applies the star bar; fetch and wait reach the network calls
  * @returns {Promise<Array<{ ok: boolean, text: string }>>}
  */
-async function remoteChecks(url, config, { fetch, stars }) {
+async function remoteChecks(url, config, { fetch, wait, stars }) {
   const repo = parseRepo(url);
   if (!repo) {
-    const link = await checkLink(url, { fetch, userAgent: config.repo });
+    const link = await checkLink(url, { fetch, wait, userAgent: config.repo });
     const note = link.note ? `; ${link.note}` : '';
     return [{ ok: link.reachable, text: `link answers (${link.detail}${note})` }];
   }
 
-  const found = await lookupRepo(repo, { fetch, userAgent: config.repo });
+  const found = await lookupRepo(repo, { fetch, wait, userAgent: config.repo });
   if (!found) return [{ ok: false, text: `repository ${repo.owner}/${repo.name} exists` }];
 
   const checks = [
@@ -81,17 +82,17 @@ function describeBar(config) {
     : 'and has no inactivity limit';
   return [
     `A GitHub repository needs at least ${config.minStars} stars, must exist and not be archived, ${inactive}.`,
-    'Any other link fails on 404, 410, a 5xx or no answer within 10 seconds; 403, 429 and a certificate or headers-overflow error count as reachable.',
+    `Any other link fails on 404, 410, or a 5xx or no answer within ${TIMEOUT_MS / 1000} seconds on each of ${TRIES} tries; 403, 429 and a certificate or headers-overflow error count as reachable.`,
     'A description ends with a period, runs 100 characters or fewer, and holds no em dash.',
   ].join(' ');
 }
 
 /**
  * Check every new or changed entry of a pull request.
- * @param {{ base: string, head: string, config: object, fetch?: Function }} input - README texts and config
+ * @param {{ base: string, head: string, config: object, fetch?: Function, wait?: Function }} input - README texts and config
  * @returns {Promise<{ pass: boolean, report: string }>}
  */
-async function checkPr({ base, head, config, fetch }) {
+async function checkPr({ base, head, config, fetch, wait }) {
   const headList = parseReadme(head);
   const { added, changed } = diffReadmes(parseReadme(base), headList);
   const results = [];
@@ -105,7 +106,7 @@ async function checkPr({ base, head, config, fetch }) {
       checks.push({ ok: copies === 1, text: `link is on the list once (found ${copies})` });
     }
     checks.push(orderCheck(headList.sections.find((section) => section.entries.includes(entry))));
-    if (isNew && formatOk) checks.push(...await remoteChecks(entry.url, config, { fetch, stars: true }));
+    if (isNew && formatOk) checks.push(...await remoteChecks(entry.url, config, { fetch, wait, stars: true }));
     results.push({ entry, isNew, checks });
   }
 

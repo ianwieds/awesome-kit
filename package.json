@@ -18,6 +18,9 @@
     "node": ">=22"
   },
   "scripts": {
-    "test": "node --test \"tests/*.test.js\""
+    "test": "workkit test"
+  },
+  "devDependencies": {
+    "workkit-core": "^0.112.0"
   }
 }

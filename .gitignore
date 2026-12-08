@@ -1,0 +1,13 @@
+# Workflow state (workflow spec): settings.json and the agents' add-ons are committed
+.workkit/*
+!.workkit/settings.json
+!.workkit/agents/
+.workkit/agents/*
+!.workkit/agents/*.md
+
+# Editor and environment files, ignored everywhere
+.DS_Store
+.env
+
+# Installed packages
+node_modules/

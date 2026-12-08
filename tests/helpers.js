@@ -119,4 +119,4 @@ function runSetup(dir, env = {}) {
   return runWithGh([process.execPath, path.join(KIT, 'bin', 'awesome.js'), 'setup', dir], dir, () => env);
 }
 
-module.exports = { routeFetch, repoAnswer, api, listCopy, runJob, runSetup, KIT_FILES };
+module.exports = { routeFetch, repoAnswer, api, listCopy, runWithGh, runJob, runSetup, KIT_FILES };

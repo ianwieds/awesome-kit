@@ -9,16 +9,16 @@ const { remoteChecks } = require('./check-pr');
 
 /**
  * Check every entry of a README.
- * @param {{ readme: string, config: object, fetch?: Function }} input
+ * @param {{ readme: string, config: object, fetch?: Function, wait?: Function }} input
  * @returns {Promise<{ findings: object[], report: string }>}
  */
-async function sweep({ readme, config, fetch }) {
+async function sweep({ readme, config, fetch, wait }) {
   const { entries } = parseReadme(readme);
   const findings = [];
 
   for (const entry of entries) {
     const checks = entry.url
-      ? await remoteChecks(entry.url, config, { fetch, stars: false })
+      ? await remoteChecks(entry.url, config, { fetch, wait, stars: false })
       : [{ ok: false, text: 'entry has a link' }];
     const failed = checks.filter((check) => !check.ok);
     if (failed.length) findings.push({ entry, failed });
